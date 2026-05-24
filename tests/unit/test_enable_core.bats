@@ -7,7 +7,20 @@ load '../helpers/fixtures'
 
 # Path to enable_core.sh
 ENABLE_CORE="${BATS_TEST_DIRNAME}/../../lib/enable_core.sh"
+TEMPLATE_INSTALL="${BATS_TEST_DIRNAME}/../../lib/template_install.sh"
+REPO_ROOT="${BATS_TEST_DIRNAME}/../.."
 ORIGINAL_HOME="$HOME"
+
+copy_templates_to_home() {
+    mkdir -p "$HOME/.ralph"
+    cp -R "$REPO_ROOT/templates" "$HOME/.ralph/"
+}
+
+load_enable_with_templates() {
+    source "$TEMPLATE_INSTALL"
+    copy_templates_to_home
+    export ENABLE_TEMPLATE="${ENABLE_TEMPLATE:-basic}"
+}
 
 setup() {
     # Create temporary test directory
@@ -312,9 +325,11 @@ EOF
 # =============================================================================
 
 @test "enable_ralph_in_directory creates all required files" {
+    load_enable_with_templates
     export ENABLE_FORCE="false"
     export ENABLE_SKIP_TASKS="true"
     export ENABLE_PROJECT_NAME="test-project"
+    export ENABLE_TEMPLATE="basic"
 
     run enable_ralph_in_directory
 
@@ -326,12 +341,12 @@ EOF
 }
 
 @test "enable_ralph_in_directory returns ALREADY_ENABLED when complete and no force" {
-    mkdir -p .ralph
-    echo "# PROMPT" > .ralph/PROMPT.md
-    echo "# Fix Plan" > .ralph/fix_plan.md
-    echo "# Agent" > .ralph/AGENT.md
+    load_enable_with_templates
+    export ENABLE_TEMPLATE="basic"
+    install_ralph_template basic . >/dev/null
 
     export ENABLE_FORCE="false"
+    export ENABLE_SYNC="false"
 
     run enable_ralph_in_directory
 
@@ -339,10 +354,10 @@ EOF
 }
 
 @test "enable_ralph_in_directory overwrites with force flag" {
-    mkdir -p .ralph
+    load_enable_with_templates
+    export ENABLE_TEMPLATE="basic"
+    install_ralph_template basic . >/dev/null
     echo "old content" > .ralph/PROMPT.md
-    echo "old fix plan" > .ralph/fix_plan.md
-    echo "old agent" > .ralph/AGENT.md
 
     export ENABLE_FORCE="true"
     export ENABLE_PROJECT_NAME="new-project"
@@ -351,13 +366,10 @@ EOF
 
     assert_success
 
-    # Verify files were actually overwritten, not just skipped
-    local prompt_content
-    prompt_content=$(cat .ralph/PROMPT.md)
-
-    # Should contain new project name, not "old content"
-    [[ "$prompt_content" != "old content" ]]
-    [[ "$prompt_content" == *"new-project"* ]]
+    local ralphrc_content
+    ralphrc_content=$(grep '^PROJECT_NAME=' .ralphrc)
+    [[ "$ralphrc_content" == *"new-project"* ]]
+    [[ "$(cat .ralph/PROMPT.md)" != "old content" ]]
 }
 
 @test "safe_create_file overwrites existing file when ENABLE_FORCE is true" {
@@ -427,73 +439,61 @@ EOF
 # =============================================================================
 
 @test "enable_ralph_in_directory creates .gitignore when template exists" {
-    # HOME is already isolated to TEST_DIR/home by setup()
-    mkdir -p "$HOME/.ralph/templates"
-    cat > "$HOME/.ralph/templates/.gitignore" << 'EOF'
-.ralph/.call_count
-.ralph/.last_reset
-.ralph/status.json
-EOF
-
+    load_enable_with_templates
     export ENABLE_FORCE="false"
     export ENABLE_SKIP_TASKS="true"
     export ENABLE_PROJECT_NAME="test-project"
+    export ENABLE_TEMPLATE="basic"
 
     run enable_ralph_in_directory
 
     assert_success
     [[ -f ".gitignore" ]]
-    grep -q ".ralph/.call_count" .gitignore
+    grep -q ".ralph" .gitignore
 }
 
 @test "enable_ralph_in_directory skips .gitignore when one exists and no force" {
-    mkdir -p "$HOME/.ralph/templates"
-    echo ".ralph/.call_count" > "$HOME/.ralph/templates/.gitignore"
-
-    # Pre-existing .gitignore
+    load_enable_with_templates
     echo "my-custom-ignore" > .gitignore
 
     export ENABLE_FORCE="false"
     export ENABLE_SKIP_TASKS="true"
     export ENABLE_PROJECT_NAME="test-project"
+    export ENABLE_TEMPLATE="basic"
 
     run enable_ralph_in_directory
 
     assert_success
-    # Should preserve existing .gitignore content
     grep -q "my-custom-ignore" .gitignore
 }
 
 @test "enable_ralph_in_directory overwrites .gitignore with force" {
-    mkdir -p "$HOME/.ralph/templates"
-    echo ".ralph/.call_count" > "$HOME/.ralph/templates/.gitignore"
-
-    # Pre-existing .gitignore with different content
+    load_enable_with_templates
     echo "my-custom-ignore" > .gitignore
 
     export ENABLE_FORCE="true"
     export ENABLE_SKIP_TASKS="true"
     export ENABLE_PROJECT_NAME="test-project"
+    export ENABLE_TEMPLATE="basic"
 
     run enable_ralph_in_directory
 
     assert_success
-    # Should have template content, not old content
-    grep -q ".ralph/.call_count" .gitignore
+    grep -q ".ralph" .gitignore
     ! grep -q "my-custom-ignore" .gitignore
 }
 
 @test "enable_ralph_in_directory succeeds when templates dir exists but .gitignore is missing" {
-    # Templates dir exists but no .gitignore template inside
-    mkdir -p "$HOME/.ralph/templates"
+    load_enable_with_templates
+    rm -f "$HOME/.ralph/templates/basic/.gitignore"
 
     export ENABLE_FORCE="false"
     export ENABLE_SKIP_TASKS="true"
     export ENABLE_PROJECT_NAME="test-project"
+    export ENABLE_TEMPLATE="basic"
 
     run enable_ralph_in_directory
 
     assert_success
-    # .gitignore should not be created
     [[ ! -f ".gitignore" ]]
 }

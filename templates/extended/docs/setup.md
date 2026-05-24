@@ -8,94 +8,103 @@
 
 ## 前提ツール
 
-| ツール | 用途 | 例 |
-|--------|------|-----|
-| `claude` (Claude Code CLI) | エージェント本体 | `claude --version` |
-| `ralph` (ralph-claude-code) | ループ管理 | `ralph --version` |
-| `fvm` | Flutter SDK 固定 | `fvm flutter --version` |
-| `make` | プロジェクト共通タスク | `make help`（任意） |
-| `jq` | Ralph が JSON 解析に使用 | `jq --version` |
-| `tmux` | `ralph --monitor` で利用（任意） | `tmux -V` |
+| ツール | 用途 |
+|--------|------|
+| `claude` (Claude Code CLI) | エージェント本体 |
+| `ralph` (ralph-claude-code) | ループ管理 |
+| `make` | プロジェクト共通タスク（推奨） |
+| `jq` | Ralph が JSON 解析に使用 |
+| `tmux` | `make ralph RALPH_ARGS=--monitor` で利用（任意） |
 
-> `flutter` を直接呼ばず `fvm flutter` または `make` 経由で実行する（`.cursor/rules/flutter-template.mdc` で規定）。
+ビルド/テストコマンドは [AGENT.md](../AGENT.md) と [knowledge/build-and-test.md](../knowledge/build-and-test.md) を正とする。
 
 ---
 
 ## 初回セットアップ手順
 
-### 1. ローカル環境変数の用意（人間が実施）
+### 1. グローバル Ralph のインストール（未導入の場合）
 
 ```bash
-cp env.example .env.dev
-cp env.example .env.stg
-cp env.example .env.prod
-# 各 .env.* を flavor に応じて編集
+cd /path/to/ralph-claude-code-director
+./install.sh
 ```
 
-詳細は [docs/setup.md](../../docs/setup.md) と [.ralph/knowledge/env-and-secrets.md](../knowledge/env-and-secrets.md)。
+`~/.ralph/templates/` に `basic/` と `extended/` が配置されます。
 
-### 2. Flutter 依存とコード生成
+### 2. プロジェクトへの Ralph 有効化
 
 ```bash
-make init   # fvm install + flutter pub get
-make gen    # build_runner（freezed, riverpod_generator, envied_generator）
+cd /path/to/your-project
+ralph enable                  # extended テンプレ（デフォルト）
+# ralph enable --template basic   # 最小構成のみ
 ```
 
-### 3. Ralph 関連ファイルの確認
-
-セットアップ済みの想定だが、欠けていれば再生成する。
-
-| ファイル | 役割 | 補足 |
-|---------|------|------|
-| `.ralphrc` | ループ設定・ツール許可/拒否 | [permissions.md](./permissions.md) |
-| `.ralph/PROMPT.md` | 毎ループ Claude に渡される指示（日本語） | 編集時は意図と機械語（`STATUS:` 等）を保つ |
-| `.ralph/AGENT.md` | プロジェクト固有のビルド/テスト手順 | 人間 vs エージェントの役割分離あり |
-| `.ralph/fix_plan.md` | タスク一覧と進捗 | [fix_plan.md](./fix_plan.md) |
-| `.ralph/backlog.md` | 粗い機能一覧 | [plans.md](./plans.md) |
-| `.ralph/plans/*.md` | 詳細実装計画 | [plans.md](./plans.md) |
-| `.ralph/review_plan.md` | レビュータスク | [reviews.md](./reviews.md) |
-| `.ralph/scripts/ralph-gate.sh` | 実装前ゲート | [operations.md](./operations.md) |
-| `.ralph/scripts/ralph-decisions-resolve.sh` | 対話式意思決定 | `make ralph-decisions-resolve` |
-| `.ralph/docs/*.md` | 運用ガイド（このディレクトリ） | エージェントが必要時 Read |
-| `.ralph/knowledge/*.md` | 過去の判断・落とし穴 | [knowledge.md](./knowledge.md) |
-
-新規プロジェクトであれば `ralph enable` で `.ralphrc`/`PROMPT.md`/`AGENT.md`/`fix_plan.md` の雛形を生成できる（既存ファイルは上書きされない）。
-
-### 4. 起動
+既存の `.ralph/` がある場合:
 
 ```bash
-# 通常起動（フォアグラウンド）
+ralph enable --sync           # 不足ファイルのみ追加（上書きなし）
+ralph enable --sync --force   # allowlist 内のファイルのみ上書き
+```
+
+### 3. Makefile 連携（任意）
+
+```makefile
+include .ralph/fragments/Makefile.ralph.mk
+```
+
+または [fragments/Makefile.ralph.mk](../fragments/Makefile.ralph.mk) の内容をプロジェクト Makefile にコピー。
+
+### 4. プロジェクト固有の TODO
+
+| 項目 | ファイル |
+|------|----------|
+| ビルド/テスト手順 | `.ralph/AGENT.md`, `knowledge/build-and-test.md` |
+| アーキテクチャ | `knowledge/architecture.md` |
+| 環境変数方針 | `knowledge/env-and-secrets.md` |
+| 人間の依頼リスト | `.ralph/backlog.md` |
+
+### 5. 起動
+
+```bash
+make ralph
+# または
 ralph
 
-# tmux ダッシュボード付き（左: ループ / 右上: live log / 右下: monitor）
-ralph --monitor
+# tmux モニター付き
+make ralph RALPH_ARGS=--monitor
 ```
 
-停止は対象ペインで `Ctrl+C`。詳細は [operations.md](./operations.md)。
+Web Director 経由の場合は `RALPH_HEADLESS=1` で起動し、未決定の Human Decision はブラウザ UI で承認します。
 
 ---
 
-## 動作確認チェックリスト
+## 主要ファイル
 
-| 確認項目 | コマンド / ファイル | 期待値 |
-|----------|---------------------|--------|
-| ループ実行中 | `jq .status .ralph/status.json` | `running` |
-| 現在タスク | `jq .current_task .ralph/status.json` | fix_plan の `## In Progress` 内容 |
-| 直近ログ | `tail -n 20 .ralph/logs/ralph.log` | `=== Starting Loop #N ===` などが追記される |
-| Claude 応答 | `ls -lt .ralph/logs/claude_output_*.log \| head` | 直近のファイルが更新される |
-| サーキットブレーカー | `jq .state .ralph/.circuit_breaker_state` | `CLOSED`（OPEN なら [operations.md](./operations.md) 参照） |
+| ファイル | 役割 |
+|---------|------|
+| `.ralphrc` | ループ設定・ツール許可/拒否 — [permissions.md](./permissions.md) |
+| `.ralph/PROMPT.md` | 毎ループ Claude への指示 |
+| `.ralph/AGENT.md` | ビルド/テスト手順 |
+| `.ralph/fix_plan.md` | 実装タスク台帳 — [fix_plan.md](./fix_plan.md) |
+| `.ralph/backlog.md` | 人間が編集する機能一覧 |
+| `.ralph/review_plan.md` | レビュータスク台帳 — [reviews.md](./reviews.md) |
+| `.ralph/plans/*.md` | 詳細実装計画 — [plans.md](./plans.md) |
+| `.ralph/scripts/` | ゲート・work-select・decisions 等 |
 
 ---
 
-## トラブルシュート（最頻出のみ）
+## 動作確認
 
-| 症状 | 一次切り分け |
-|------|-------------|
-| 即 halt（permission denied） | `tail .ralph/logs/ralph.log` → [permissions.md](./permissions.md) |
-| 429 / API limit | ループは自動で 180 分待機（`API_LIMIT_WAIT_MINUTES`）。`status` が `paused` か確認 |
-| `STATUS: COMPLETE` で停止 | `.ralph/.response_analysis` の `work_summary` を読み、本当に完了か判断 |
-| Ctrl+C で止まらない | tmux なら **左ペイン (Ralph Loop)** にフォーカスして再度 `Ctrl+C` |
+| 確認 | コマンド |
+|------|----------|
+| ゲート状態 | `make ralph-status-hint` |
+| 停止原因 | `make ralph-diagnose-halt` |
+| ループ状態 | `jq .status .ralph/status.json` |
 
-詳細は [operations.md](./operations.md) を参照。
+詳細は [operations.md](./operations.md)。
 
-> **`.ralphrc` のコメント:** `ralph enable --sync` で設定を同期すると、コメントが英語のテンプレートに戻ることがあります。値（`DISALLOWED_TOOLS` 等）はそのまま、コメントだけ [`.ralphrc`](../../.ralphrc) を手で日本語に戻すか、リポの版を再適用してください。
+---
+
+## テンプレ更新
+
+`ralph enable --sync` で upstream テンプレの**不足分だけ**取り込めます。上書きポリシーは Ralph リポジトリの `docs/template-upgrade.md` を参照。

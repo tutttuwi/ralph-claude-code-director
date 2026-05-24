@@ -15,14 +15,15 @@ const QUICK_FILES = [
 export function PlanEditor({ projectId }: { projectId: string }) {
   const [path, setPath] = useState(QUICK_FILES[0]!);
   const [content, setContent] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  const loadKey = `${projectId}:${path}`;
+  const loading = loadedKey !== loadKey;
+
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setFeedback(null);
     fetch(`/api/projects/${projectId}/files?path=${encodeURIComponent(path)}`)
       .then((r) => r.json())
       .then((j) => {
@@ -32,11 +33,13 @@ export function PlanEditor({ projectId }: { projectId: string }) {
       .catch((err) => {
         if (!cancelled) setFeedback(`load failed: ${err.message}`);
       })
-      .finally(() => !cancelled && setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoadedKey(loadKey);
+      });
     return () => {
       cancelled = true;
     };
-  }, [projectId, path]);
+  }, [projectId, path, loadKey]);
 
   async function save() {
     setBusy(true);
@@ -62,7 +65,10 @@ export function PlanEditor({ projectId }: { projectId: string }) {
       <div className="flex items-center gap-2 px-3 py-2 border-b border-ralph-border">
         <select
           value={path}
-          onChange={(e) => setPath(e.target.value)}
+          onChange={(e) => {
+            setPath(e.target.value);
+            setFeedback(null);
+          }}
           className="bg-black/30 border border-ralph-border rounded px-2 py-1 text-xs"
         >
           {QUICK_FILES.map((f) => (

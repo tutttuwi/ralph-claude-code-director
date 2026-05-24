@@ -14,7 +14,7 @@ control plane.
 
 ```
 apps/
-  web/        Next.js 14 + Prisma + Socket.IO client + xterm.js + Monaco
+  web/        Next.js 16 + React 19 + Prisma + Socket.IO client + xterm.js + Monaco
   runtime/    node-pty + Socket.IO + chokidar (spawns ralph-start.sh)
 packages/
   shared/         zod types shared between web/runtime
@@ -44,25 +44,32 @@ recap:
 
 ## First-time setup
 
+Requires **Node.js 20.9+** (see root `package.json` `engines`).
+
 ```bash
 # 1. dependencies
 pnpm install
 
-# 2. infra (postgres + redis)
+# 2. infra (postgres on localhost:5433 + redis)
 pnpm infra:up
 
-# 3. database schema
+# 3. env — Prisma reads apps/web/.env (root .env alone is not enough)
+cp .env.example .env
+cp .env.example apps/web/.env
+
+# 4. database schema
 pnpm --filter @ralph-director/web db:generate
 pnpm --filter @ralph-director/web db:push
 
-# 4. dev
-cp .env.example .env
-pnpm --parallel -r dev   # runs apps/web on :3000 and apps/runtime on :4001
+# 5. dev
+pnpm --parallel -r dev   # apps/web :3000, apps/runtime :4001
 ```
 
-Then visit <http://localhost:3000>, click **Add project**, point it at any
-`.ralph/`-enabled repo (e.g. the included flutter-template), and press
-**Start Ralph**.
+Then visit <http://localhost:3000>, click **Add project**, pick **extended** (default),
+point at any repo path, and press **Start Ralph**.
+
+> **Postgres port:** Docker maps `5433:5432` so a local Postgres on 5432 does not
+> shadow the container. `DATABASE_URL` in `.env.example` uses port **5433**.
 
 ## Adding Ralph to a brand-new project
 

@@ -14,10 +14,8 @@ const decideSchema = z.object({
   decidedBy: z.string().optional(),
 });
 
-export async function POST(
-  req: Request,
-  { params }: { params: { id: string; decId: string } },
-) {
+export async function POST(req: Request, props: { params: Promise<{ id: string; decId: string }> }) {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id } });
   if (!project) return NextResponse.json({ error: 'not found' }, { status: 404 });
 

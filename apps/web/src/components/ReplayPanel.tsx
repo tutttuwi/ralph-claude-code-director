@@ -19,7 +19,10 @@ export function ReplayPanel({ projectId }: { projectId: string }) {
   const [files, setFiles] = useState<ReplayFile[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [events, setEvents] = useState<ReplayEvent[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadedSelection, setLoadedSelection] = useState<string | null>(null);
+
+  const loading = selected !== null && loadedSelection !== selected;
+  const displayEvents = selected ? events : [];
 
   useEffect(() => {
     fetch(`/api/projects/${projectId}/replay`)
@@ -29,16 +32,22 @@ export function ReplayPanel({ projectId }: { projectId: string }) {
   }, [projectId]);
 
   useEffect(() => {
-    if (!selected) {
-      setEvents([]);
-      return;
-    }
-    setLoading(true);
+    if (!selected) return;
+    let cancelled = false;
     fetch(`/api/projects/${projectId}/replay?file=${encodeURIComponent(selected)}`)
       .then((r) => r.json())
-      .then((j) => setEvents(j.events ?? []))
-      .catch(() => setEvents([]))
-      .finally(() => setLoading(false));
+      .then((j) => {
+        if (!cancelled) setEvents(j.events ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setEvents([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedSelection(selected);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [projectId, selected]);
 
   return (
@@ -61,9 +70,9 @@ export function ReplayPanel({ projectId }: { projectId: string }) {
         </select>
       </div>
       {loading && <div className="text-xs text-slate-400">loading…</div>}
-      {events.length > 0 && (
+      {displayEvents.length > 0 && (
         <ol className="max-h-72 overflow-auto scrollbar-thin space-y-1 text-xs font-mono">
-          {events.map((e, i) => (
+          {displayEvents.map((e, i) => (
             <li
               key={i}
               className={`rounded px-2 py-1 border ${

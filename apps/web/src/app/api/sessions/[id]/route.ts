@@ -2,10 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { stopRuntimeSession } from '@/lib/runtime-client';
 
-export async function DELETE(
-  _req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await prisma.ralphSession.findUnique({ where: { id: params.id } });
   if (!session) return NextResponse.json({ error: 'not found' }, { status: 404 });
 

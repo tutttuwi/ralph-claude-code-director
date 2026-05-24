@@ -1,12 +1,37 @@
-# Ralph for Claude Code
+# Ralph for Claude Code - Director
 
-[![CI](https://github.com/frankbria/ralph-claude-code/actions/workflows/test.yml/badge.svg)](https://github.com/frankbria/ralph-claude-code/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.11.5-blue)
-![Tests](https://img.shields.io/badge/tests-556%20passing-green)
-[![GitHub Issues](https://img.shields.io/github/issues/frankbria/ralph-claude-code)](https://github.com/frankbria/ralph-claude-code/issues)
-[![Mentioned in Awesome Claude Code](https://awesome.re/mentioned-badge.svg)](https://github.com/hesreallyhim/awesome-claude-code)
-[![Follow on X](https://img.shields.io/twitter/follow/FrankBria18044?style=social)](https://x.com/FrankBria18044)
+![Version](https://img.shields.io/badge/version-x.x.x-blue)
+
+## forked from
+
+- <https://github.com/frankbria/ralph-claude-code>
+
+### Template bundle (director fork)
+
+This fork adds a **two-tier template system** under `templates/`:
+
+| Kind | Path | Use |
+|------|------|-----|
+| **extended** (default) | `templates/extended/` | Full harness: scripts, docs, knowledge, review_plan, Makefile fragment |
+| **basic** | `templates/basic/` | Minimal PROMPT / AGENT / fix_plan / specs |
+
+Install flow:
+
+```bash
+./install.sh                    # → ~/.ralph/templates/{basic,extended,manifest.json}
+cd your-project && ralph enable # extended by default; --template basic for minimal
+ralph enable --sync             # add missing upstream files without overwriting data
+```
+
+See [`docs/install.md`](docs/install.md), [`docs/template-upgrade.md`](docs/template-upgrade.md),
+and [`docs/ralph-operating-guide.md`](docs/ralph-operating-guide.md).
+
+Web Director defaults to **extended** when adding a project. See [`DIRECTOR.md`](DIRECTOR.md).
+
+original readme below:
+
+---
 
 > **Autonomous AI development loop with intelligent exit detection and rate limiting**
 
@@ -254,14 +279,14 @@ curl -sL https://raw.githubusercontent.com/frankbria/ralph-claude-code/main/unin
 
 After running `ralph-enable` or `ralph-import`, you'll have a `.ralph/` directory with several files. Here's what each file does and whether you need to edit it:
 
-| File | Auto-Generated? | You Should... |
-|------|-----------------|---------------|
-| `.ralph/PROMPT.md` | Yes (smart defaults) | **Review & customize** project goals and principles |
-| `.ralph/fix_plan.md` | Yes (can import tasks) | **Add/modify** specific implementation tasks |
-| `.ralph/AGENT.md` | Yes (detects build commands) | Rarely edit (auto-maintained by Ralph) |
-| `.ralph/specs/` | Empty directory | Add files when PROMPT.md isn't detailed enough |
-| `.ralph/specs/stdlib/` | Empty directory | Add reusable patterns and conventions |
-| `.ralphrc` | Yes (project-aware) | Rarely edit (sensible defaults) |
+| File                   | Auto-Generated?              | You Should...                                       |
+| ---------------------- | ---------------------------- | --------------------------------------------------- |
+| `.ralph/PROMPT.md`     | Yes (smart defaults)         | **Review & customize** project goals and principles |
+| `.ralph/fix_plan.md`   | Yes (can import tasks)       | **Add/modify** specific implementation tasks        |
+| `.ralph/AGENT.md`      | Yes (detects build commands) | Rarely edit (auto-maintained by Ralph)              |
+| `.ralph/specs/`        | Empty directory              | Add files when PROMPT.md isn't detailed enough      |
+| `.ralph/specs/stdlib/` | Empty directory              | Add reusable patterns and conventions               |
+| `.ralphrc`             | Yes (project-aware)          | Rarely edit (sensible defaults)                     |
 
 ### Key File Relationships
 
@@ -439,10 +464,10 @@ ralph --status
 
 Rate limiting supports two independent limits — both reset hourly:
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `MAX_CALLS_PER_HOUR` | `100` | Max Claude invocations per hour |
-| `MAX_TOKENS_PER_HOUR` | `0` (disabled) | Max cumulative tokens per hour |
+| Setting               | Default        | Description                     |
+| --------------------- | -------------- | ------------------------------- |
+| `MAX_CALLS_PER_HOUR`  | `100`          | Max Claude invocations per hour |
+| `MAX_TOKENS_PER_HOUR` | `0` (disabled) | Max cumulative tokens per hour  |
 
 Token tracking extracts `input_tokens + output_tokens` from each Claude response. A single call can consume 100k+ tokens, so `MAX_TOKENS_PER_HOUR` provides cost control that `MAX_CALLS_PER_HOUR` alone cannot.
 
@@ -573,12 +598,12 @@ CB_AUTO_RESET=false              # true = reset to CLOSED on startup (bypasses c
 
 **Completion Indicators with EXIT_SIGNAL Gate:**
 
-| completion_indicators | EXIT_SIGNAL | Result |
-|-----------------------|-------------|--------|
-| >= 2 | `true` | **Exit** ("project_complete") |
-| >= 2 | `false` | **Continue** (Claude still working) |
-| >= 2 | missing | **Continue** (defaults to false) |
-| < 2 | `true` | **Continue** (threshold not met) |
+| completion_indicators | EXIT_SIGNAL | Result                              |
+| --------------------- | ----------- | ----------------------------------- |
+| >= 2                  | `true`      | **Exit** ("project_complete")       |
+| >= 2                  | `false`     | **Continue** (Claude still working) |
+| >= 2                  | missing     | **Continue** (defaults to false)    |
+| < 2                   | `true`      | **Continue** (threshold not met)    |
 
 ## Project Structure
 

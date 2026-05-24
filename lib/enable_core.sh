@@ -75,20 +75,51 @@ check_existing_ralph() {
     RALPH_STATE="none"
     RALPH_MISSING_FILES=()
 
+    local kind="${ENABLE_TEMPLATE:-extended}"
+
     if [[ ! -d ".ralph" ]]; then
         RALPH_STATE="none"
         return 0
     fi
 
-    # Check for required files
+    local missing=()
+    local found=0
+
+    # Use manifest required files when template_install is available
+    if declare -F check_required_files_for_kind &>/dev/null; then
+        while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            missing+=("$file")
+        done < <(check_required_files_for_kind "$kind" "." 2>/dev/null || true)
+
+        if [[ ${#missing[@]} -eq 0 ]]; then
+            RALPH_STATE="complete"
+            return 2
+        fi
+
+        # Count how many core files exist
+        for file in ".ralph/PROMPT.md" ".ralph/fix_plan.md" ".ralph/AGENT.md"; do
+            [[ -f "$file" ]] && found=$((found + 1))
+        done
+
+        RALPH_MISSING_FILES=("${missing[@]}")
+        if [[ $found -eq 0 ]]; then
+            RALPH_STATE="none"
+            return 0
+        fi
+        RALPH_STATE="partial"
+        return 1
+    fi
+
+    # Fallback when manifest helpers not loaded
     local required_files=(
         ".ralph/PROMPT.md"
         ".ralph/fix_plan.md"
         ".ralph/AGENT.md"
     )
 
-    local missing=()
-    local found=0
+    missing=()
+    found=0
 
     for file in "${required_files[@]}"; do
         if [[ -f "$file" ]]; then
@@ -767,13 +798,20 @@ enable_ralph_in_directory() {
     local project_name="${ENABLE_PROJECT_NAME:-}"
     local project_type="${ENABLE_PROJECT_TYPE:-}"
     local task_content="${ENABLE_TASK_CONTENT:-}"
+    local template_kind="${ENABLE_TEMPLATE:-extended}"
+    local sync_mode="${ENABLE_SYNC:-false}"
+
+    if ! declare -F install_ralph_template &>/dev/null; then
+        enable_log "ERROR" "template_install.sh not loaded — cannot enable Ralph"
+        return $ENABLE_ERROR
+    fi
 
     # Check existing state (use || true to prevent set -e from exiting)
     check_existing_ralph || true
 
-    if [[ "$RALPH_STATE" == "complete" && "$force" != "true" ]]; then
+    if [[ "$RALPH_STATE" == "complete" && "$force" != "true" && "$sync_mode" != "true" ]]; then
         enable_log "INFO" "Ralph is already enabled in this project"
-        enable_log "INFO" "Use --force to overwrite existing configuration"
+        enable_log "INFO" "Use --sync to add missing template files, or --force to overwrite"
         return $ENABLE_ALREADY_ENABLED
     fi
 
@@ -791,55 +829,38 @@ enable_ralph_in_directory() {
     fi
 
     enable_log "INFO" "Enabling Ralph for: $project_name"
+    enable_log "INFO" "Template: $template_kind"
     enable_log "INFO" "Project type: $DETECTED_PROJECT_TYPE"
     if [[ -n "$DETECTED_FRAMEWORK" ]]; then
         enable_log "INFO" "Framework: $DETECTED_FRAMEWORK"
     fi
+    if [[ "$sync_mode" == "true" ]]; then
+        enable_log "INFO" "Sync mode: missing files only (use --force with --sync to overwrite allowlist)"
+    fi
 
-    # Create directory structure
+    # Ensure base directories exist before template copy
     if ! create_ralph_structure; then
         enable_log "ERROR" "Failed to create .ralph/ structure"
         return $ENABLE_ERROR
     fi
 
-    # Generate and create files
-    local prompt_content
-    prompt_content=$(generate_prompt_md "$project_name" "$DETECTED_PROJECT_TYPE" "$DETECTED_FRAMEWORK")
-    safe_create_file ".ralph/PROMPT.md" "$prompt_content"
+    export TEMPLATE_INSTALL_KIND="$template_kind"
+    export TEMPLATE_INSTALL_SYNC="$sync_mode"
+    export TEMPLATE_INSTALL_FORCE="$force"
 
-    local agent_content
-    agent_content=$(generate_agent_md "$DETECTED_BUILD_CMD" "$DETECTED_TEST_CMD" "$DETECTED_RUN_CMD")
-    safe_create_file ".ralph/AGENT.md" "$agent_content"
-
-    local fix_plan_content
-    fix_plan_content=$(generate_fix_plan_md "$task_content")
-    safe_create_file ".ralph/fix_plan.md" "$fix_plan_content"
-
-    # Copy .gitignore template to project root (if available)
-    local templates_dir
-    templates_dir=$(get_templates_dir 2>/dev/null) || true
-    if [[ -n "$templates_dir" ]] && [[ -f "$templates_dir/.gitignore" ]]; then
-        local gitignore_content
-        gitignore_content=$(<"$templates_dir/.gitignore")
-        safe_create_file ".gitignore" "$gitignore_content"
-    else
-        enable_log "WARN" ".gitignore template not found, skipping"
+    if ! install_ralph_template "$template_kind" "."; then
+        enable_log "ERROR" "Template installation failed"
+        return $ENABLE_ERROR
     fi
 
-    # Detect task sources for .ralphrc
-    detect_task_sources
-    local task_sources="local"
-    if [[ "$DETECTED_BEADS_AVAILABLE" == "true" ]]; then
-        task_sources="beads,$task_sources"
-    fi
-    if [[ "$DETECTED_GITHUB_AVAILABLE" == "true" ]]; then
-        task_sources="github,$task_sources"
-    fi
+    # Patch .ralphrc with detected project identity
+    patch_ralphrc_values "." "$project_name" "$DETECTED_PROJECT_TYPE"
 
-    # Generate .ralphrc
-    local ralphrc_content
-    ralphrc_content=$(generate_ralphrc "$project_name" "$DETECTED_PROJECT_TYPE" "$task_sources")
-    safe_create_file ".ralphrc" "$ralphrc_content"
+    # Merge imported tasks into fix_plan when provided
+    if [[ "$skip_tasks" != "true" && -n "$task_content" ]]; then
+        merge_tasks_into_fix_plan "$task_content" ".ralph/fix_plan.md"
+        enable_log "INFO" "Merged imported tasks into fix_plan.md"
+    fi
 
     enable_log "SUCCESS" "Ralph enabled successfully!"
 

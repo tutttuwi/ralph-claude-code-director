@@ -25,10 +25,8 @@ const writeSchema = z.object({
   content: z.string().max(2_000_000),
 });
 
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id } });
   if (!project) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const url = new URL(req.url);
@@ -47,10 +45,8 @@ export async function GET(
   return NextResponse.json({ content, exists: true, path: rel });
 }
 
-export async function PUT(
-  req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function PUT(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id } });
   if (!project) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const parse = writeSchema.safeParse(await req.json().catch(() => ({})));

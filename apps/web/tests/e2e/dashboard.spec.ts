@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
  */
 test('home page renders Ralph Director chrome', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Ralph Director', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ralph Director' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Projects' })).toBeVisible();
 });
 

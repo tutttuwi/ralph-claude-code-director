@@ -1,0 +1,71 @@
+{
+  "version": "0.12.0",
+  "default": "extended",
+  "kinds": {
+    "basic": {
+      "root": "basic",
+      "required": [
+        "PROMPT.md",
+        "AGENT.md",
+        "fix_plan.md",
+        "ralphrc.template",
+        ".gitignore",
+        "specs/.gitkeep"
+      ]
+    },
+    "extended": {
+      "root": "extended",
+      "required": [
+        "PROMPT.md",
+        "AGENT.md",
+        "fix_plan.md",
+        "backlog.md",
+        "review_plan.md",
+        "decisions-pending.md",
+        "ecc-surface.yaml",
+        "docs/setup.md",
+        "docs/operations.md",
+        "docs/work-selection.md",
+        "docs/plans.md",
+        "docs/reviews.md",
+        "docs/fix_plan.md",
+        "docs/permissions.md",
+        "docs/knowledge.md",
+        "docs/ecc-surface.md",
+        "knowledge/README.md",
+        "knowledge/architecture.md",
+        "knowledge/build-and-test.md",
+        "knowledge/env-and-secrets.md",
+        "knowledge/platform-adaptive.md",
+        "knowledge/decisions/0000-template.md",
+        "skills/plan-from-backlog.md",
+        "skills/review-current-feature.md",
+        "skills/queue-feature-reviews.md",
+        "plans/_template.md",
+        "reviews/_template.md",
+        "fragments/Makefile.ralph.mk",
+        "scripts/ralph-start.sh",
+        "scripts/ralph-start-monitor.sh",
+        "scripts/ralph-gate.sh",
+        "scripts/ralph-work-select.sh",
+        "scripts/ralph-should-halt.sh",
+        "scripts/ralph-decisions-index.sh",
+        "scripts/ralph-decisions-resolve.sh",
+        "scripts/ralph-has-pending.sh",
+        "scripts/ralph-status-hint.sh",
+        "scripts/ralph-diagnose-halt.sh",
+        "scripts/ralph-queue-reviews.sh",
+        "scripts/ralph-stream-summary.sh",
+        "scripts/ralph-stream-summary-lib.sh",
+        "scripts/ralph-rotate-logs.sh"
+      ],
+      "projectRootFiles": ["docs/ralph.md"],
+      "syncOverwriteAllowlist": [
+        "PROMPT.md",
+        "AGENT.md",
+        "fix_plan.md",
+        "docs/setup.md"
+      ]
+    }
+  }
+}

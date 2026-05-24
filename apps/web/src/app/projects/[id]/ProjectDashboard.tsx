@@ -1,7 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
-import { TerminalPane } from '@/components/TerminalPane';
 import { StatusCard } from '@/components/StatusCard';
 import { SessionControls } from '@/components/SessionControls';
 import { DecisionsPanel } from '@/components/DecisionsPanel';
@@ -10,6 +10,16 @@ import { MaintenanceActions } from '@/components/MaintenanceActions';
 import { PlanEditor } from '@/components/PlanEditor';
 import { AgentTimeline } from '@/components/AgentTimeline';
 import { ReplayPanel } from '@/components/ReplayPanel';
+
+const TerminalPane = dynamic(
+  () => import('@/components/TerminalPane').then((m) => m.TerminalPane),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[460px] animate-pulse rounded-lg border border-ralph-border bg-black/20" />
+    ),
+  },
+);
 
 interface Props {
   project: { id: string; name: string; path: string };

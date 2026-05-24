@@ -30,6 +30,14 @@ fi
 
 # Source libraries
 source "$LIB_DIR/enable_core.sh"
+if [[ -f "$LIB_DIR/template_install.sh" ]]; then
+    source "$LIB_DIR/template_install.sh"
+elif [[ -f "$SCRIPT_DIR/lib/template_install.sh" ]]; then
+    source "$SCRIPT_DIR/lib/template_install.sh"
+else
+    echo "Error: Cannot find template_install.sh"
+    exit 1
+fi
 source "$LIB_DIR/wizard_utils.sh"
 source "$LIB_DIR/task_sources.sh"
 
@@ -47,7 +55,11 @@ NON_INTERACTIVE=false
 SHOW_HELP=false
 
 # Version
-VERSION="0.11.0"
+VERSION="0.12.0"
+
+# Template options
+TEMPLATE_KIND="extended"
+SYNC_MODE=false
 
 # =============================================================================
 # HELP
@@ -60,6 +72,8 @@ Ralph Enable - Add Ralph to Existing Projects
 Usage: ralph enable [OPTIONS]
 
 Options:
+    --template <kind>   Template: basic or extended (default: extended)
+    --sync              Add missing template files without overwriting existing
     --from <source>     Import tasks from: beads, github, prd
     --prd <file>        PRD file to convert (when --from prd)
     --label <label>     GitHub label filter (when --from github)
@@ -86,6 +100,12 @@ Examples:
     # Skip task import
     ralph enable --skip-tasks
 
+    # Sync missing scripts/docs from upstream template
+    ralph enable --sync
+
+    # Minimal template only
+    ralph enable --template basic
+
     # Force overwrite existing configuration
     ralph enable --force
 
@@ -93,8 +113,8 @@ What this command does:
     1. Detects your project type (TypeScript, Python, etc.)
     2. Identifies available task sources (beads, GitHub, PRDs)
     3. Imports tasks from selected sources
-    4. Creates .ralph/ configuration directory
-    5. Generates PROMPT.md, fix_plan.md, AGENT.md
+    4. Creates .ralph/ configuration directory from template (extended by default)
+    5. Copies PROMPT.md, fix_plan.md, AGENT.md, scripts/, docs/, etc.
     6. Creates .ralphrc for project-specific settings
 
 This command is:
@@ -146,6 +166,19 @@ parse_arguments() {
                 FORCE_OVERWRITE=true
                 shift
                 ;;
+            --template)
+                if [[ -n "$2" && ! "$2" =~ ^-- ]]; then
+                    TEMPLATE_KIND="$2"
+                    shift 2
+                else
+                    echo "Error: --template requires basic or extended" >&2
+                    exit $ENABLE_INVALID_ARGS
+                fi
+                ;;
+            --sync)
+                SYNC_MODE=true
+                shift
+                ;;
             --skip-tasks)
                 SKIP_TASKS=true
                 shift
@@ -186,17 +219,17 @@ phase_environment_detection() {
     case "$RALPH_STATE" in
         "complete")
             print_detection_result "Ralph status" "Already enabled" "true"
-            if [[ "$FORCE_OVERWRITE" != "true" ]]; then
+            if [[ "$FORCE_OVERWRITE" != "true" && "$SYNC_MODE" != "true" ]]; then
                 echo ""
                 print_warning "Ralph is already enabled in this project."
                 echo ""
                 if [[ "$NON_INTERACTIVE" != "true" ]]; then
                     if ! confirm "Do you want to continue anyway?" "n"; then
-                        echo "Exiting. Use --force to overwrite."
+                        echo "Exiting. Use --force to overwrite or --sync to add missing files."
                         exit $ENABLE_ALREADY_ENABLED
                     fi
                 else
-                    echo "Use --force to overwrite existing configuration."
+                    echo "Use --force to overwrite or --sync to add missing template files."
                     exit $ENABLE_ALREADY_ENABLED
                 fi
             fi
@@ -438,6 +471,8 @@ phase_file_generation() {
     export ENABLE_SKIP_TASKS="$SKIP_TASKS"
     export ENABLE_PROJECT_NAME="$CONFIG_PROJECT_NAME"
     export ENABLE_TASK_CONTENT="$imported_tasks"
+    export ENABLE_TEMPLATE="$TEMPLATE_KIND"
+    export ENABLE_SYNC="$SYNC_MODE"
 
     # Run core enable logic
     echo "Creating Ralph configuration..."
@@ -560,6 +595,7 @@ main() {
     echo ""
 
     # Run phases
+    export ENABLE_TEMPLATE="$TEMPLATE_KIND"
     phase_environment_detection
     phase_task_source_selection
     phase_configuration

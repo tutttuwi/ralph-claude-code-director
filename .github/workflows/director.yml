@@ -32,6 +32,29 @@ jobs:
     name: templates regression (extended)
     steps:
       - uses: actions/checkout@v4
+      - name: Verify templates/basic exists
+        run: |
+          test -d templates/basic
+          test -f templates/basic/PROMPT.md
+          test -f templates/basic/ralphrc.template
+      - name: Verify manifest.json and review_plan.md
+        run: |
+          set -euo pipefail
+          test -f templates/manifest.json
+          test -f templates/extended/review_plan.md
+          jq -e '.default == "extended"' templates/manifest.json
+          jq -e '.kinds.extended.required | length > 0' templates/manifest.json
+      - name: Verify manifest required files exist
+        run: |
+          set -euo pipefail
+          while IFS= read -r rel; do
+            [[ -z "$rel" ]] && continue
+            f="templates/extended/$rel"
+            if [[ ! -e "$f" ]]; then
+              echo "::error file=$f::missing manifest required file"
+              exit 1
+            fi
+          done < <(jq -r '.kinds.extended.required[]' templates/manifest.json)
       - name: Verify required files exist in templates/extended
         run: |
           set -euo pipefail
@@ -54,6 +77,7 @@ jobs:
             "templates/extended/plans/_template.md"
             "templates/extended/reviews/_template.md"
             "templates/extended/knowledge/README.md"
+            "templates/extended/fragments/Makefile.ralph.mk"
           )
           for f in "${required[@]}"; do
             if [[ ! -f "$f" ]]; then
@@ -88,4 +112,6 @@ jobs:
           sudo apt-get install -y jq
           npm install
       - run: npm run test:unit
+      - name: template_install bats
+        run: bats tests/unit/test_template_install.bats
       - run: npm run test:integration || true

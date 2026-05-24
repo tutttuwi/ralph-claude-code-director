@@ -4,10 +4,8 @@ import { join } from 'node:path';
 import { prisma } from '@/lib/db';
 import { runBashScript } from '@/lib/run-script';
 
-export async function POST(
-  _req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id } });
   if (!project) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const script = join(project.path, '.ralph/scripts/ralph-rotate-logs.sh');

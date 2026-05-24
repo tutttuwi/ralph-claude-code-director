@@ -5,10 +5,8 @@ import { join, resolve } from 'node:path';
 import { prisma } from '@/lib/db';
 import { summarizeStreamLog } from '@ralph-director/ralph-protocol';
 
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const project = await prisma.project.findUnique({ where: { id: params.id } });
   if (!project) return NextResponse.json({ error: 'not found' }, { status: 404 });
 

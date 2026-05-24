@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  *
  * Internal runtime callbacks bypass this gate via `x-runtime-token`.
  */
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const user = process.env.BASIC_AUTH_USER;
   const pass = process.env.BASIC_AUTH_PASS;
   if (!user || !pass) return NextResponse.next();

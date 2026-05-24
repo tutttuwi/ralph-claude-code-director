@@ -7,7 +7,7 @@ export default function NewProjectPage() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [path, setPath] = useState('');
-  const [templateKind, setTemplateKind] = useState<'none' | 'basic' | 'extended'>('none');
+  const [templateKind, setTemplateKind] = useState<'none' | 'basic' | 'extended'>('extended');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

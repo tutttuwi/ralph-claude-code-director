@@ -243,6 +243,16 @@ EOF
     log "SUCCESS" "Ralph scripts installed to $INSTALL_DIR"
 }
 
+# Write installed template version marker
+write_template_version() {
+    local version="0.12.0"
+    if [[ -f "$SCRIPT_DIR/templates/manifest.json" ]] && command -v jq &>/dev/null; then
+        version=$(jq -r '.version // "0.12.0"' "$SCRIPT_DIR/templates/manifest.json")
+    fi
+    echo "$version" > "$RALPH_HOME/VERSION"
+    log "INFO" "Template bundle version: $version"
+}
+
 # Install global ralph_loop.sh
 install_ralph_loop() {
     log "INFO" "Installing global ralph_loop.sh..."
@@ -299,6 +309,7 @@ main() {
     check_dependencies
     create_install_dirs
     install_scripts
+    write_template_version
     install_ralph_loop
     install_setup
     check_path
@@ -310,18 +321,22 @@ main() {
     echo "  ralph --monitor          # Start Ralph with integrated monitoring"
     echo "  ralph --help            # Show Ralph options"
     echo "  ralph-setup my-project  # Create new Ralph project"
-    echo "  ralph-enable            # Enable Ralph in existing project (interactive)"
+    echo "  ralph-enable            # Enable Ralph in existing project (extended default)"
     echo "  ralph-enable-ci         # Enable Ralph in existing project (non-interactive)"
     echo "  ralph-import prd.md     # Convert PRD to Ralph project"
     echo "  ralph-migrate           # Migrate existing project to .ralph/ structure"
     echo "  ralph-monitor           # Manual monitoring dashboard"
     echo ""
     echo "Quick start:"
-    echo "  1. ralph-setup my-awesome-project"
-    echo "  2. cd my-awesome-project"
-    echo "  3. # Edit .ralph/PROMPT.md with your requirements"
-    echo "  4. ralph --monitor"
+    echo "  1. cd your-existing-project && ralph-enable"
+    echo "     # or: ralph enable --template basic  for minimal setup"
+    echo "  2. # Edit .ralph/PROMPT.md with your requirements"
+    echo "  3. ralph --monitor"
     echo ""
+    if [[ -f "$RALPH_HOME/VERSION" ]]; then
+        echo "Installed template bundle version: $(cat "$RALPH_HOME/VERSION")"
+        echo ""
+    fi
     
     if [[ ":$PATH:" != *":$INSTALL_DIR:"* ]]; then
         echo "⚠️  Don't forget to add $INSTALL_DIR to your PATH (see above)"

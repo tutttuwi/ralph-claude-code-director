@@ -39,6 +39,14 @@ export ENABLE_USE_COLORS="false"
 
 # Source libraries
 source "$LIB_DIR/enable_core.sh"
+if [[ -f "$LIB_DIR/template_install.sh" ]]; then
+    source "$LIB_DIR/template_install.sh"
+elif [[ -f "$SCRIPT_DIR/lib/template_install.sh" ]]; then
+    source "$SCRIPT_DIR/lib/template_install.sh"
+else
+    echo '{"error": "Cannot find template_install.sh", "code": 1}' >&2
+    exit 1
+fi
 source "$LIB_DIR/task_sources.sh"
 
 # =============================================================================
@@ -55,9 +63,11 @@ PROJECT_TYPE=""
 OUTPUT_JSON=false
 QUIET=false
 SHOW_HELP=false
+TEMPLATE_KIND="extended"
+SYNC_MODE=false
 
 # Version
-VERSION="0.11.0"
+VERSION="0.12.0"
 
 # =============================================================================
 # HELP
@@ -70,6 +80,8 @@ Ralph Enable CI - Non-Interactive Version for Automation
 Usage: ralph enable-ci [OPTIONS]
 
 Options:
+    --template <kind>     Template: basic or extended (default: extended)
+    --sync                Add missing template files (use with --force for allowlist overwrite)
     --from <source>       Import tasks from: beads, github, prd, none
     --prd <file>          PRD file to convert (when --from prd)
     --label <label>       GitHub label filter (default: ralph-task)
@@ -177,6 +189,19 @@ parse_arguments() {
                 FORCE_OVERWRITE=true
                 shift
                 ;;
+            --template)
+                if [[ -n "$2" && ! "$2" =~ ^-- ]]; then
+                    TEMPLATE_KIND="$2"
+                    shift 2
+                else
+                    output_error "--template requires basic or extended"
+                    exit $ENABLE_INVALID_ARGS
+                fi
+                ;;
+            --sync)
+                SYNC_MODE=true
+                shift
+                ;;
             --json)
                 if ! command -v jq &>/dev/null; then
                     echo "Error: --json requires jq to be installed" >&2
@@ -282,8 +307,9 @@ main() {
     output_message ""
 
     # Check existing state (use || true to prevent set -e from exiting)
+    export ENABLE_TEMPLATE="$TEMPLATE_KIND"
     check_existing_ralph || true
-    if [[ "$RALPH_STATE" == "complete" && "$FORCE_OVERWRITE" != "true" ]]; then
+    if [[ "$RALPH_STATE" == "complete" && "$FORCE_OVERWRITE" != "true" && "$SYNC_MODE" != "true" ]]; then
         output_already_enabled
         exit $ENABLE_ALREADY_ENABLED
     fi
@@ -364,6 +390,8 @@ main() {
     export ENABLE_PROJECT_NAME="$DETECTED_PROJECT_NAME"
     export ENABLE_PROJECT_TYPE="$DETECTED_PROJECT_TYPE"
     export ENABLE_TASK_CONTENT="$imported_tasks"
+    export ENABLE_TEMPLATE="$TEMPLATE_KIND"
+    export ENABLE_SYNC="$SYNC_MODE"
 
     # Run core enable logic
     output_message ""

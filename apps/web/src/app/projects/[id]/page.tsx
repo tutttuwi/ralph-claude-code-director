@@ -5,7 +5,8 @@ import { RUNTIME_PUBLIC_URL } from '@/lib/runtime-client';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
+export default async function ProjectDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const project = await prisma.project.findUnique({
     where: { id: params.id },
     include: { sessions: { orderBy: { createdAt: 'desc' }, take: 1 } },

@@ -9,7 +9,7 @@ import { isProjectPathAllowed } from '@/lib/path-allowlist';
 const createSchema = z.object({
   name: z.string().min(1),
   path: z.string().min(1),
-  templateKind: z.enum(['none', 'basic', 'extended']).default('none'),
+  templateKind: z.enum(['none', 'basic', 'extended']).default('extended'),
 });
 
 export async function GET() {

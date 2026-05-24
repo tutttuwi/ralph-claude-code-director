@@ -309,8 +309,9 @@ main() {
     echo ""
     log "INFO" "Next steps:"
     echo "  1. Verify the migration by checking .ralph/ contents"
-    echo "  2. Run 'ralph --status' to verify Ralph can read the new structure"
-    echo "  3. If everything works, you can delete the backup directory"
+    echo "  2. Run 'ralph enable --template extended --sync' to add missing scripts/docs"
+    echo "  3. Run 'ralph --status' to verify Ralph can read the new structure"
+    echo "  4. If everything works, you can delete the backup directory"
     echo ""
 }
 
