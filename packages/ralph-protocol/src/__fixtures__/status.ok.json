@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-05-24T07:02:44+00:00",
+  "loop_count": 5,
+  "calls_made_this_hour": 5,
+  "max_calls_per_hour": 20,
+  "tokens_used_this_hour": 55634,
+  "max_tokens_per_hour": 0,
+  "last_action": "api_limit",
+  "status": "paused",
+  "exit_reason": "",
+  "next_reset": "17:02:44",
+  "current_task": "Add NoOp auth data layer and Riverpod providers"
+}

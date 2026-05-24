@@ -31,6 +31,23 @@ Thumbs.db
 
 # Node modules (if using Node.js projects)
 node_modules/
+.pnpm-store/
+
+# Build output
+.next/
+dist/
+out/
+*.tsbuildinfo
+
+# Director runtime
+.env
+.env.local
+apps/web/.next/
+apps/runtime/dist/
+packages/*/dist/
+
+# Prisma
+apps/web/prisma/migrations/dev*
 
 # Python cache (if using Python projects)
 __pycache__/

@@ -1,0 +1,38 @@
+# ECC surfaces for Ralph loops — flutter-template
+# Human doc: .ralph/docs/ecc-surface.md
+
+daily:
+  rules:
+    - ~/.claude/rules/ecc/dart/coding-style.md
+    - ~/.claude/rules/ecc/dart/patterns.md
+    - ~/.claude/rules/ecc/dart/testing.md
+    - ~/.claude/rules/ecc/dart/security.md
+    - ~/.claude/rules/ecc/common/code-review.md
+    - ~/.claude/rules/ecc/common/git-workflow.md
+  skills:
+    - ~/.claude/skills/ecc/dart-flutter-patterns/SKILL.md
+    - ~/.claude/skills/ecc/tdd-workflow/SKILL.md
+  project:
+    - .cursor/rules/flutter-template.mdc
+    - .ralph/knowledge/README.md
+    - .ralph/AGENT.md
+
+planning:
+  skills:
+    - ~/.claude/skills/ecc/blueprint/SKILL.md
+    - ~/.claude/skills/ecc/product-capability/SKILL.md
+    - .ralph/skills/plan-from-backlog.md
+  agents:
+    - ~/.claude/agents/code-architect.md
+
+review:
+  commands:
+    - ~/.claude/commands/flutter-review.md
+    - ~/.claude/commands/flutter-build.md
+    - ~/.claude/commands/flutter-test.md
+  skills:
+    - ~/.claude/skills/ecc/verification-loop/SKILL.md
+    - ~/.claude/skills/ecc/security-review/SKILL.md
+    - .ralph/skills/review-current-feature.md
+  agents:
+    - ~/.claude/agents/flutter-reviewer.md

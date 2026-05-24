@@ -1,0 +1,21 @@
+# Sandbox image used for Phase 3 isolated Ralph execution.
+# Build:  docker build -f apps/runtime/Dockerfile.sandbox -t ralph-director/sandbox .
+# Mount:  docker run --rm -it -v "$PROJECT:/workspace" ralph-director/sandbox
+FROM node:20-bookworm-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      bash git curl ca-certificates jq tini \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV CLAUDE_CODE_HOME=/opt/claude
+RUN npm install -g @anthropic-ai/claude-code || true
+
+WORKDIR /workspace
+
+ENV RALPH_HEADLESS=1 \
+    RALPH_DIRECTOR=1 \
+    TERM=xterm-256color
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["bash", "/workspace/.ralph/scripts/ralph-start.sh"]

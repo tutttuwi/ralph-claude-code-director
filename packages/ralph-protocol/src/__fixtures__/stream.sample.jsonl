@@ -1,0 +1,6 @@
+{"type":"system","subtype":"init","session_id":"abc-123"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ls"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","is_error":false,"content":"file1\nfile2"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"path":"foo"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","is_error":true,"content":"ENOENT: no such file"}]}}
+{"type":"result","is_error":false,"result":"ok","total_cost_usd":0.01}

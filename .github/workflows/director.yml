@@ -1,0 +1,91 @@
+name: Director (web + runtime)
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile=false
+      - name: Type-check shared packages
+        run: |
+          pnpm --filter @ralph-director/shared lint
+          pnpm --filter @ralph-director/socket-events lint
+          pnpm --filter @ralph-director/ralph-protocol lint
+      - name: Run @ralph-director/ralph-protocol tests
+        run: pnpm --filter @ralph-director/ralph-protocol test
+
+  templates:
+    runs-on: ubuntu-latest
+    name: templates regression (extended)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required files exist in templates/extended
+        run: |
+          set -euo pipefail
+          required=(
+            "templates/extended/PROMPT.md"
+            "templates/extended/AGENT.md"
+            "templates/extended/fix_plan.md"
+            "templates/extended/backlog.md"
+            "templates/extended/.ralphrc.template"
+            "templates/extended/decisions-pending.md"
+            "templates/extended/scripts/ralph-start.sh"
+            "templates/extended/scripts/ralph-decisions-resolve.sh"
+            "templates/extended/scripts/ralph-decisions-index.sh"
+            "templates/extended/scripts/ralph-gate.sh"
+            "templates/extended/scripts/ralph-has-pending.sh"
+            "templates/extended/scripts/ralph-rotate-logs.sh"
+            "templates/extended/scripts/ralph-stream-summary.sh"
+            "templates/extended/scripts/ralph-stream-summary-lib.sh"
+            "templates/extended/scripts/ralph-diagnose-halt.sh"
+            "templates/extended/plans/_template.md"
+            "templates/extended/reviews/_template.md"
+            "templates/extended/knowledge/README.md"
+          )
+          for f in "${required[@]}"; do
+            if [[ ! -f "$f" ]]; then
+              echo "::error file=$f::missing required template file"
+              exit 1
+            fi
+          done
+      - name: Assert HEADLESS gate is wired in templates/extended/scripts/ralph-start.sh
+        run: |
+          if ! grep -q 'RALPH_HEADLESS' templates/extended/scripts/ralph-start.sh; then
+            echo "::error::ralph-start.sh missing RALPH_HEADLESS branch"
+            exit 1
+          fi
+      - name: Confirm scripts are executable
+        run: |
+          set -euo pipefail
+          for f in templates/extended/scripts/*.sh; do
+            test -x "$f" || { echo "::error file=$f::not executable"; exit 1; }
+          done
+
+  bats:
+    runs-on: ubuntu-latest
+    name: legacy bats (kept from upstream)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install jq + bats
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+          npm install
+      - run: npm run test:unit
+      - run: npm run test:integration || true
