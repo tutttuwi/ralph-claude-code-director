@@ -64,7 +64,7 @@ include .ralph/fragments/Makefile.ralph.mk
 ## 5. Web Director（任意）
 
 ```bash
-pnpm install
+pnpm install   # postinstall fixes node-pty spawn-helper permissions (pnpm + macOS)
 pnpm infra:up
 cp .env.example .env
 cp .env.example apps/web/.env    # Prisma は apps/web/.env を参照

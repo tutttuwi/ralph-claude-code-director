@@ -45,7 +45,7 @@ export class RalphSpawner extends EventEmitter {
       TERM: 'xterm-256color',
     };
 
-    const proc = pty.spawn('bash', [command, ...(opts.extraArgs ?? [])], {
+    const proc = pty.spawn('/bin/bash', [command, ...(opts.extraArgs ?? [])], {
       name: 'xterm-256color',
       cols: opts.cols ?? 120,
       rows: opts.rows ?? 32,

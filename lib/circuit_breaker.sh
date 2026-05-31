@@ -234,6 +234,10 @@ record_loop_result() {
         # Claude is asking questions — not progress, but not stagnation either.
         # Suppress no-progress counter; corrective context will redirect next loop.
         has_progress=false
+    elif [[ "$has_permission_denials" == "true" ]]; then
+        # Permission denied — not progress, but not stagnation either.
+        # Loop continues until API rate limit; user should update ALLOWED_TOOLS.
+        has_progress=false
     else
         consecutive_no_progress=$((consecutive_no_progress + 1))
     fi
@@ -253,11 +257,7 @@ record_loop_result() {
     case $current_state in
         "$CB_STATE_CLOSED")
             # Normal operation - check for failure conditions
-            # Permission denials take highest priority (Issue #101)
-            if [[ $consecutive_permission_denials -ge $CB_PERMISSION_DENIAL_THRESHOLD ]]; then
-                new_state="$CB_STATE_OPEN"
-                reason="Permission denied in $consecutive_permission_denials consecutive loops - update ALLOWED_TOOLS in .ralphrc"
-            elif [[ $consecutive_no_progress -ge $CB_NO_PROGRESS_THRESHOLD ]]; then
+            if [[ $consecutive_no_progress -ge $CB_NO_PROGRESS_THRESHOLD ]]; then
                 new_state="$CB_STATE_OPEN"
                 reason="No progress detected in $consecutive_no_progress consecutive loops"
             elif [[ $consecutive_same_error -ge $CB_SAME_ERROR_THRESHOLD ]]; then
@@ -271,11 +271,7 @@ record_loop_result() {
 
         "$CB_STATE_HALF_OPEN")
             # Monitoring mode - either recover or fail
-            # Permission denials take highest priority (Issue #101)
-            if [[ $consecutive_permission_denials -ge $CB_PERMISSION_DENIAL_THRESHOLD ]]; then
-                new_state="$CB_STATE_OPEN"
-                reason="Permission denied in $consecutive_permission_denials consecutive loops - update ALLOWED_TOOLS in .ralphrc"
-            elif [[ "$has_progress" == "true" ]]; then
+            if [[ "$has_progress" == "true" ]]; then
                 new_state="$CB_STATE_CLOSED"
                 reason="Progress detected, circuit recovered"
             elif [[ $consecutive_no_progress -ge $CB_NO_PROGRESS_THRESHOLD ]]; then

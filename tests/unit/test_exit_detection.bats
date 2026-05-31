@@ -661,10 +661,10 @@ EOF
 }
 
 # =============================================================================
-# PERMISSION DENIAL EXIT TESTS (Issue #101)
+# PERMISSION DENIAL TESTS (Issue #101)
 # =============================================================================
-# When Claude Code is denied permission to run commands, Ralph should detect
-# this from the permission_denials field and halt the loop to allow user intervention.
+# Permission denials are logged but do not halt the loop — retry continues until
+# MAX_CALLS_PER_HOUR is reached. Update ALLOWED_TOOLS in .ralphrc to resolve.
 
 # Helper function with permission denial support
 should_exit_gracefully_with_denials() {
@@ -683,14 +683,7 @@ should_exit_gracefully_with_denials() {
     recent_done_signals=$(echo "$signals" | jq '.done_signals | length' 2>/dev/null || echo "0")
     recent_completion_indicators=$(echo "$signals" | jq '.completion_indicators | length' 2>/dev/null || echo "0")
 
-    # Check for permission denials first (highest priority - Issue #101)
-    if [[ -f "$RESPONSE_ANALYSIS_FILE" ]]; then
-        local has_permission_denials=$(jq -r '.analysis.has_permission_denials // false' "$RESPONSE_ANALYSIS_FILE" 2>/dev/null || echo "false")
-        if [[ "$has_permission_denials" == "true" ]]; then
-            echo "permission_denied"
-            return 0
-        fi
-    fi
+    # Permission denials: log only, do not exit (loop continues until API limit)
 
     # 1. Too many consecutive test-only loops
     if [[ $recent_test_loops -ge $MAX_CONSECUTIVE_TEST_LOOPS ]]; then
@@ -719,8 +712,8 @@ should_exit_gracefully_with_denials() {
     return 1
 }
 
-# Test 36: Exit on permission denial detected
-@test "should_exit_gracefully exits on permission_denied" {
+# Test 36: Permission denial does not trigger exit (continues until API limit)
+@test "should_exit_gracefully continues on permission_denied" {
     echo '{"test_only_loops": [], "done_signals": [], "completion_indicators": []}' > "$EXIT_SIGNALS_FILE"
 
     # Create response analysis with permission denials
@@ -744,8 +737,8 @@ should_exit_gracefully_with_denials() {
 }
 EOF
 
-    result=$(should_exit_gracefully_with_denials)
-    assert_equal "$result" "permission_denied"
+    result=$(should_exit_gracefully_with_denials || true)
+    assert_equal "$result" ""
 }
 
 # Test 37: No exit when no permission denials
@@ -777,8 +770,8 @@ EOF
     assert_equal "$result" ""
 }
 
-# Test 38: Permission denial takes priority over other signals
-@test "permission_denied takes priority over test_saturation" {
+# Test 38: Test saturation still triggers exit when permission denials present
+@test "test_saturation exits even with permission_denials" {
     # Set up test saturation condition
     echo '{"test_only_loops": [1,2,3], "done_signals": [], "completion_indicators": []}' > "$EXIT_SIGNALS_FILE"
 
@@ -795,13 +788,13 @@ EOF
 }
 EOF
 
-    # Permission denied should take priority
+    # Test saturation should still trigger exit (permission denials no longer take priority)
     result=$(should_exit_gracefully_with_denials)
-    assert_equal "$result" "permission_denied"
+    assert_equal "$result" "test_saturation"
 }
 
-# Test 39: Multiple permission denials detected
-@test "should_exit_gracefully detects multiple permission denials" {
+# Test 39: Multiple permission denials do not trigger exit
+@test "should_exit_gracefully continues with multiple permission denials" {
     echo '{"test_only_loops": [], "done_signals": [], "completion_indicators": []}' > "$EXIT_SIGNALS_FILE"
 
     cat > "$RESPONSE_ANALYSIS_FILE" << 'EOF'
@@ -815,8 +808,8 @@ EOF
 }
 EOF
 
-    result=$(should_exit_gracefully_with_denials)
-    assert_equal "$result" "permission_denied"
+    result=$(should_exit_gracefully_with_denials || true)
+    assert_equal "$result" ""
 }
 
 # Test 40: Missing has_permission_denials field defaults to false (backward compat)

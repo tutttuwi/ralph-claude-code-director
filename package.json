@@ -12,7 +12,9 @@
     "infra:up": "docker compose -f docker-compose.yml up -d",
     "infra:down": "docker compose -f docker-compose.yml down",
     "db:push": "pnpm --filter @ralph-director/web db:push",
-    "db:generate": "pnpm --filter @ralph-director/web db:generate"
+    "db:generate": "pnpm --filter @ralph-director/web db:generate",
+    "fix:node-pty": "node scripts/fix-node-pty-permissions.mjs",
+    "postinstall": "node scripts/fix-node-pty-permissions.mjs"
   },
   "engines": {
     "node": ">=20.10.0",
